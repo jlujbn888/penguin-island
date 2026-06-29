@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>企鹅岛 - Penguin Island</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:linear-gradient(135deg,#1a1a2e,#16213e);font-family:'Microsoft YaHei',sans-serif;overflow:hidden;color:#fff;width:100vw;height:100vh}
+#app{width:100%;height:100%;display:flex;flex-direction:column}
+
+/* 顶部状态栏 */
+.topBar{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:rgba(0,0,0,.4);border-bottom:1px solid rgba(255,255,255,.1);z-index:100;flex-shrink:0}
+.penguinName{font-size:16px;font-weight:bold;color:#FFE66D}
+.stats{display:flex;gap:12px}
+.statBar{display:flex;align-items:center;gap:4px;font-size:12px}
+.statLabel{width:28px;text-align:right;font-size:11px}
+.statTrack{width:60px;height:10px;background:rgba(255,255,255,.2);border-radius:5px;overflow:hidden}
+.statFill{height:100%;border-radius:5px;transition:width .3s}
+.statValue{width:24px;font-size:11px;text-align:center}
+.currency{display:flex;gap:12px;font-size:14px;font-weight:bold}
+
+/* 主内容区 */
+.mainContent{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.gameArea{flex:1;position:relative;min-height:0}
+.gameCanvas{display:block;margin:0 auto;background:#87CEEB;cursor:default}
+
+/* 悬浮按钮组 */
+.fabGroup{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:12px;z-index:200}
+.fab{display:flex;flex-direction:column;align-items:center;background:rgba(0,0,0,.6);border:2px solid rgba(255,255,255,.3);border-radius:12px;padding:8px 14px;cursor:pointer;color:#fff;font-size:12px;transition:all .2s;user-select:none}
+.fab:hover{background:rgba(52,152,219,.7);border-color:#3498DB;transform:translateY(-2px)}
+.fabIcon{font-size:28px;margin-bottom:2px}
+
+/* 面板通用 */
+.panel{position:absolute;inset:0;background:linear-gradient(135deg,#1a1a2e,#16213e);display:flex;flex-direction:column;z-index:300}
+.panelHeader{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.1);flex-shrink:0}
+.backBtn{background:rgba(255,255,255,.15);border:none;color:#fff;padding:6px 14px;border-radius:8px;cursor:pointer;font-size:14px}
+.backBtn:hover{background:rgba(255,255,255,.25)}
+.panelTitle{font-size:18px;margin:0}
+.panelCurrency{font-size:14px;font-weight:bold}
+
+/* Tab */
+.tabBar{display:flex;padding:8px 16px;gap:8px;flex-shrink:0}
+.tabBtn{flex:1;padding:8px;border-radius:8px;border:none;cursor:pointer;font-size:14px;background:rgba(255,255,255,.1);color:#aaa}
+.tabBtn.active{background:#3498DB;color:#fff}
+
+/* 消息提示 */
+.msg{margin:0 16px;padding:8px 12px;background:rgba(46,204,113,.2);border-radius:8px;color:#2ECC71;font-size:13px;text-align:center;flex-shrink:0}
+
+/* 商品/装扮列表 */
+.list{flex:1;overflow-y:auto;padding:8px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.card{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.08);border-radius:12px;padding:10px 14px;border:1px solid rgba(255,255,255,.05)}
+.cardIcon{width:44px;height:44px;border-radius:10px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.cardInfo{flex:1;min-width:0}
+.cardName{font-size:14px;font-weight:bold;margin-bottom:2px}
+.cardDesc{font-size:11px;color:#aaa}
+.rarity{font-size:10px;margin-left:6px;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,.1)}
+.equipped{font-size:10px;color:#2ECC71;margin-left:6px}
+.owned{font-size:10px;color:#888;margin-left:6px}
+.buyBtn{background:#3498DB;border:none;color:#fff;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:12px;white-space:nowrap}
+.buyBtn:hover{background:#2980B9}
+.buyBtn:disabled{background:#555;cursor:not-allowed}
+.ownedText{font-size:12px;color:#888}
+
+/* 装扮面板 */
+.slotBar{display:flex;padding:8px 16px;gap:8px;flex-shrink:0}
+.slotBtn{flex:1;padding:8px;border-radius:10px;border:2px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);cursor:pointer;text-align:center;color:#fff}
+.slotBtn.active{border-color:#3498DB;background:rgba(52,152,219,.3)}
+.slotIcon{font-size:20px}
+.slotLabel{font-size:11px;margin-top:2px}
+
+.previewArea{display:flex;align-items:center;justify-content:center;gap:24px;padding:16px;background:rgba(255,255,255,.03);border-bottom:1px solid rgba(255,255,255,.05);flex-shrink:0}
+.penguinPreview{display:flex;flex-direction:column;align-items:center}
+.previewBody{display:flex;flex-direction:column;align-items:center;font-size:14px;gap:2px}
+.previewMain{font-size:48px;line-height:1}
+.previewName{font-size:13px;color:#FFE66D;margin-top:4px}
+.statPreview{background:rgba(255,255,255,.05);border-radius:12px;padding:12px 16px;min-width:140px}
+.statRow{font-size:13px;margin-bottom:4px;display:flex;justify-content:space-between}
+
+.listTitle{display:flex;justify-content:space-between;align-items:center;padding:8px 16px;font-size:13px;color:#aaa;flex-shrink:0}
+.unequipBtn{background:rgba(231,76,60,.3);border:1px solid #E74C3C;color:#E74C3C;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:11px}
+.costumeCard{display:flex;align-items:center;gap:12px;border-radius:12px;padding:10px 14px;cursor:pointer;border-left:4px solid #888;background:rgba(255,255,255,.05)}
+.costumeCard:hover{background:rgba(255,255,255,.1)}
+.costumeCard.equipped{background:rgba(52,152,219,.2);border-left-color:#3498DB!important}
+.equipBtn{background:#3498DB;border:none;color:#fff;padding:4px 12px;border-radius:6px;cursor:pointer;font-size:12px}
+.emptyHint{text-align:center;color:#888;padding:40px 0;font-size:14px}
+
+/* 结算面板 */
+.resultOverlay{position:absolute;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:500}
+.resultPanel{background:#fff;color:#2C3E50;border-radius:16px;padding:32px;min-width:320px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.resultTitle{font-size:24px;margin-bottom:16px}
+.resultRow{font-size:16px;margin:8px 0;color:#555}
+.resultScore{font-size:28px;font-weight:bold;color:#2C3E50;margin:12px 0}
+.resultRating{font-size:18px;margin:8px 0}
+.resultReward{font-size:16px;color:#27AE60;margin:8px 0}
+.resultBtns{display:flex;gap:12px;margin-top:20px;justify-content:center}
+.resultBtn{padding:10px 20px;border:none;border-radius:8px;cursor:pointer;font-size:14px;color:#fff}
+.resultBtn.primary{background:#3498DB}
+.resultBtn.secondary{background:#7F8C8D}
+
+/* 教程遮罩 */
+.tutorial{position:absolute;top:80px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.95);color:#2C3E50;padding:12px 20px;border-radius:12px;font-size:16px;z-index:400;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 顶部状态栏 -->
+  <div class="topBar">
+    <span class="penguinName" id="penguinName">🐧 小企鹅</span>
+    <div class="stats">
+      <div class="statBar"><span class="statLabel">饱食</span><div class="statTrack"><div class="statFill" id="barHunger" style="width:80%;background:#FF6B6B"></div></div><span class="statValue" id="valHunger">80</span></div>
+      <div class="statBar"><span class="statLabel">清洁</span><div class="statTrack"><div class="statFill" id="barClean" style="width:80%;background:#4ECDC4"></div></div><span class="statValue" id="valClean">80</span></div>
+      <div class="statBar"><span class="statLabel">快乐</span><div class="statTrack"><div class="statFill" id="barHappiness" style="width:80%;background:#FFE66D"></div></div><span class="statValue" id="valHappiness">80</span></div>
+      <div class="statBar"><span class="statLabel">精力</span><div class="statTrack"><div class="statFill" id="barEnergy" style="width:100%;background:#95E1D3"></div></div><span class="statValue" id="valEnergy">100</span></div>
+    </div>
+    <div class="currency"><span id="coinDisplay">🐟 1500</span><span id="shellDisplay">🐚 100</span></div>
+  </div>
+
+  <!-- 主内容区 -->
+  <div class="mainContent">
+    <!-- 游戏区（Phaser Canvas 在这里） -->
+    <div class="gameArea" id="gameArea"></div>
+
+    <!-- 悬浮按钮 -->
+    <div class="fabGroup" id="fabGroup">
+      <div class="fab" onclick="goSki()"><div class="fabIcon">🎿</div><div class="fabLabel">滑雪游戏</div></div>
+      <div class="fab" onclick="goShop()"><div class="fabIcon">🛒</div><div class="fabLabel">商城</div></div>
+      <div class="fab" onclick="goCostume()"><div class="fabIcon">👗</div><div class="fabLabel">装扮</div></div>
+    </div>
+
+    <!-- 商城面板 -->
+    <div class="panel" id="shopPanel" style="display:none">
+      <div class="panelHeader">
+        <button class="backBtn" onclick="goHome()">← 返回</button>
+        <h2 class="panelTitle">🛒 企鹅商城</h2>
+        <div class="panelCurrency" id="shopCurrency">🐟 1500 | 🐚 100</div>
+      </div>
+      <div class="tabBar">
+        <button class="tabBtn active" id="foodTab" onclick="switchShopTab('food')">🍖 食物馆</button>
+        <button class="tabBtn" id="costumeTabBtn" onclick="switchShopTab('costume')">👗 装扮店</button>
+      </div>
+      <div id="shopMsg" class="msg" style="display:none"></div>
+      <div class="list" id="foodList"></div>
+      <div class="list" id="costumeShopList" style="display:none"></div>
+    </div>
+
+    <!-- 装扮面板 -->
+    <div class="panel" id="costumePanel" style="display:none">
+      <div class="panelHeader">
+        <button class="backBtn" onclick="goHome()">← 返回</button>
+        <h2 class="panelTitle">👗 我的衣橱</h2>
+        <div class="panelCurrency" id="costumeCurrency">🐟 1500 | 🐚 100</div>
+      </div>
+      <div class="previewArea">
+        <div class="penguinPreview">
+          <div class="previewBody">
+            <div id="previewHead">🎩</div>
+            <div id="previewFace">👓</div>
+            <div id="previewBodyIcon" class="previewMain">🐧</div>
+            <div id="previewBodyWear">👔</div>
+            <div id="previewHand">🎒</div>
+          </div>
+          <div class="previewName" id="previewName">小企鹅</div>
+        </div>
+        <div class="statPreview">
+          <div class="statRow"><span>快乐值：</span><span style="color:#FFE66D" id="bonusHappy">+0</span></div>
+          <div class="statRow"><span>精力值：</span><span style="color:#95E1D3" id="bonusEnergy">+0</span></div>
+          <div class="statRow"><span>游戏加成：</span><span style="color:#3498DB" id="bonusGame">+0%</span></div>
+        </div>
+      </div>
+      <div class="slotBar">
+        <button class="slotBtn" id="slotHead" onclick="selectSlot('head')"><div class="slotIcon">🎩</div><div class="slotLabel">头部</div></button>
+        <button class="slotBtn" id="slotFace" onclick="selectSlot('face')"><div class="slotIcon">👓</div><div class="slotLabel">面部</div></button>
+        <button class="slotBtn" id="slotBody" onclick="selectSlot('body')"><div class="slotIcon">👔</div><div class="slotLabel">身体</div></button>
+        <button class="slotBtn" id="slotHand" onclick="selectSlot('hand')"><div class="slotIcon">🎒</div><div class="slotLabel">手持</div></button>
+      </div>
+      <div class="listTitle">
+        <span id="costumeListTitle">全部已拥有装扮</span>
+        <button class="unequipBtn" id="unequipBtn" style="display:none" onclick="unequipSelected()">卸下当前</button>
+      </div>
+      <div class="list" id="costumeList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Phaser CDN -->
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.70.0/dist/phaser.min.js"></script>
+<script>
+// ============================================================
+//  《企鹅岛》完整页游原型 — 单文件版
+//  双击即可在浏览器打开，无需服务器
+// ============================================================
+
+// ===== 游戏数据 =====
+const STATE = {
+  penguin: { name: '小企鹅', hunger: 80, clean: 80, happiness: 80, energy: 100, coins: 1500, shells: 100 },
+  scene: 'home',        // home | ski | shop | costume
+  skiScore: 0,
+  combo: 0,
+  maxCombo: 0,
+}
+
+// 食物数据
+const FOODS = [
+  { id:'f1', name:'小鱼干',   price:10, hunger:15, happiness:0 },
+  { id:'f2', name:'鲜鱼片',   price:20, hunger:30, happiness:0 },
+  { id:'f3', name:'鱼饼干',   price:15, hunger:20, happiness:5 },
+  { id:'f4', name:'营养鱼餐', price:50, hunger:50, happiness:10 },
+  { id:'f5', name:'美味鱼派', price:80, hunger:60, happiness:15, clean:5 },
+]
+
+// 装扮数据
+const COSTUMES = [
+  { id:'c1', name:'草帽',       slot:'head', rarity:'common', priceCoin:300, statHappiness:2 },
+  { id:'c2', name:'海盗帽',     slot:'head', rarity:'fine',   priceCoin:600, statHappiness:5, statEnergy:2 },
+  { id:'c3', name:'黑框眼镜',   slot:'face', rarity:'common', priceCoin:250, statHappiness:1 },
+  { id:'c4', name:'墨镜',       slot:'face', rarity:'fine',   priceCoin:500, statHappiness:3 },
+  { id:'c5', name:'红领巾',     slot:'body', rarity:'common', priceCoin:200, statHappiness:1 },
+  { id:'c6', name:'小领结',     slot:'body', rarity:'common', priceCoin:350, statHappiness:2, statClean:1 },
+  { id:'c7', name:'超级英雄披风',slot:'body', rarity:'rare',   priceShell:80,  statHappiness:8, statEnergy:5 },
+  { id:'c8', name:'小鱼干(手持)',slot:'hand', rarity:'common', priceCoin:150, statHappiness:1 },
+  { id:'c9', name:'魔法棒',     slot:'hand', rarity:'rare',   priceShell:50,  statHappiness:5, statGameBonus:3 },
+  { id:'c10',name:'皇冠',       slot:'head', rarity:'rare',   priceShell:80,  statHappiness:10, statEnergy:5 },
+]
+COSTUMES.forEach(c => { c.owned = false; c.equipped = false })
+
+const RARITY_COLOR = { common:'#888', fine:'#27AE60', rare:'#2980B9', epic:'#8E44AD', legend:'#E67E22' }
+const RARITY_LABEL = { common:'普通', fine:'优质', rare:'稀有', epic:'史诗', legend:'传说' }
+const SLOT_ICON = { head:'🎩', face:'👓', body:'👔', hand:'🎒' }
+
+// ===== UI 更新 =====
+function updateUI() {
+  const p = STATE.penguin
+  document.getElementById('penguinName').textContent = `🐧 ${p.name}`
+  document.getElementById('barHunger').style.width = p.hunger + '%'
+  document.getElementById('valHunger').textContent = p.hunger
+  document.getElementById('barClean').style.width = p.clean + '%'
+  document.getElementById('valClean').textContent = p.clean
+  document.getElementById('barHappiness').style.width = p.happiness + '%'
+  document.getElementById('valHappiness').textContent = p.happiness
+  document.getElementById('barEnergy').style.width = p.energy + '%'
+  document.getElementById('valEnergy').textContent = p.energy
+  document.getElementById('coinDisplay').textContent = `🐟 ${p.coins}`
+  document.getElementById('shellDisplay').textContent = `🐚 ${p.shells}`
+  document.getElementById('shopCurrency').textContent = `🐟 ${p.coins} | 🐚 ${p.shells}`
+  document.getElementById('costumeCurrency').textContent = `🐟 ${p.coins} | 🐚 ${p.shells}`
+}
+
+function showMsg(panelId, text) {
+  const el = document.getElementById(panelId)
+  el.textContent = text
+  el.style.display = 'block'
+  setTimeout(() => el.style.display = 'none', 2000)
+}
+
+// ===== 视图切换 =====
+function goHome() {
+  STATE.scene = 'home'
+  document.getElementById('shopPanel').style.display = 'none'
+  document.getElementById('costumePanel').style.display = 'none'
+  document.getElementById('fabGroup').style.display = 'flex'
+  if (window._skiScene) window._skiScene.scene.start('HomeIslandScene')
+}
+
+function goShop() {
+  STATE.scene = 'shop'
+  document.getElementById('shopPanel').style.display = 'flex'
+  document.getElementById('costumePanel').style.display = 'none'
+  document.getElementById('fabGroup').style.display = 'none'
+  renderFoodList()
+}
+
+function goCostume() {
+  STATE.scene = 'costume'
+  document.getElementById('shopPanel').style.display = 'none'
+  document.getElementById('costumePanel').style.display = 'flex'
+  document.getElementById('fabGroup').style.display = 'none'
+  STATE.selectedSlot = null
+  updateSlotUI()
+  renderCostumeList()
+  updatePreview()
+}
+
+function goSki() {
+  STATE.scene = 'ski'
+  document.getElementById('fabGroup').style.display = 'none'
+  if (window._skiScene) window._skiScene.scene.start('SkiGameScene')
+}
+
+// ===== 商城 =====
+function switchShopTab(tab) {
+  document.getElementById('foodTab').classList.toggle('active', tab === 'food')
+  document.getElementById('costumeTabBtn').classList.toggle('active', tab === 'costume')
+  document.getElementById('foodList').style.display = tab === 'food' ? 'flex' : 'none'
+  document.getElementById('costumeShopList').style.display = tab === 'costume' ? 'flex' : 'none'
+  if (tab === 'food') renderFoodList()
+  else renderCostumeShopList()
+}
+
+function renderFoodList() {
+  const p = STATE.penguin
+  document.getElementById('foodList').innerHTML = FOODS.map(f => `
+    <div class="card">
+      <div class="cardIcon">🐟</div>
+      <div class="cardInfo">
+        <div class="cardName">${f.name}</div>
+        <div class="cardDesc">饱食+${f.hunger} ${f.happiness ? `| 快乐+${f.happiness}` : ''}</div>
+      </div>
+      <button class="buyBtn" onclick="buyFood('${f.id}')" ${p.coins < f.price ? 'disabled' : ''}>🐟 ${f.price}</button>
+    </div>
+  `).join('')
+}
+
+function renderCostumeShopList() {
+  document.getElementById('costumeShopList').innerHTML = COSTUMES.map(c => {
+    const priceStr = c.priceCoin ? `🐟 ${c.priceCoin}` : `🐚 ${c.priceShell}`
+    const owned = c.owned
+    return `
+    <div class="card" style="border-left:4px solid ${RARITY_COLOR[c.rarity]}">
+      <div class="cardIcon">${SLOT_ICON[c.slot]}</div>
+      <div class="cardInfo">
+        <div class="cardName">${c.name} <span class="rarity" style="color:${RARITY_COLOR[c.rarity]}">${RARITY_LABEL[c.rarity]}</span> ${owned ? '<span class="owned">已拥有</span>' : ''}</div>
+        <div class="cardDesc">${c.statHappiness?'快乐+'+c.statHappiness:''} ${c.statEnergy?'精力+'+c.statEnergy:''} ${c.statGameBonus?'游戏+'+c.statGameBonus+'%':''}</div>
+      </div>
+      ${owned ? '<span class="ownedText">已拥有</span>' : `<button class="buyBtn" onclick="buyCostume('${c.id}')">${priceStr}</button>`}
+    </div>
+  `}).join('')
+  document.getElementById('costumeShopList').style.display = 'flex'
+}
+
+function buyFood(foodId) {
+  const f = FOODS.find(x => x.id === foodId)
+  const p = STATE.penguin
+  if (p.coins < f.price) { showMsg('shopMsg', '❌ 鱼币不足！'); return }
+  p.coins -= f.price
+  p.hunger = Math.min(100, p.hunger + f.hunger)
+  p.happiness = Math.min(100, p.happiness + (f.happiness || 0))
+  p.clean = Math.min(100, p.clean + (f.clean || 0))
+  updateUI()
+  renderFoodList()
+  showMsg('shopMsg', `✅ 喂食了 ${f.name}！`)
+}
+
+function buyCostume(costumeId) {
+  const c = COSTUMES.find(x => x.id === costumeId)
+  const p = STATE.penguin
+  if (c.owned) return
+  const priceCoin = c.priceCoin || 0
+  const priceShell = c.priceShell || 0
+  if (p.coins < priceCoin || p.shells < priceShell) { showMsg('shopMsg', '❌ 货币不足！'); return }
+  p.coins -= priceCoin
+  p.shells -= priceShell
+  c.owned = true
+  updateUI()
+  renderCostumeShopList()
+  showMsg('shopMsg', `✅ 购买了 ${c.name}！`)
+}
+
+// ===== 装扮系统 =====
+function selectSlot(slot) {
+  STATE.selectedSlot = STATE.selectedSlot === slot ? null : slot
+  updateSlotUI()
+  renderCostumeList()
+}
+
+function updateSlotUI() {
+  ['head','face','body','hand'].forEach(s => {
+    const el = document.getElementById('slot' + s.charAt(0).toUpperCase() + s.slice(1))
+    el.classList.toggle('active', STATE.selectedSlot === s)
+  })
+  const equipped = COSTUMES.find(c => c.equipped && c.slot === STATE.selectedSlot)
+  document.getElementById('unequipBtn').style.display = STATE.selectedSlot && equipped ? 'block' : 'none'
+  const title = document.getElementById('costumeListTitle')
+  if (STATE.selectedSlot) {
+    const names = { head:'头部', face:'面部', body:'身体', hand:'手持' }
+    title.textContent = names[STATE.selectedSlot] + '装扮'
+  } else {
+    title.textContent = '全部已拥有装扮'
+  }
+}
+
+function renderCostumeList() {
+  const list = document.getElementById('costumeList')
+  const filtered = COSTUMES.filter(c => c.owned && (!STATE.selectedSlot || c.slot === STATE.selectedSlot))
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="emptyHint">📦 还没有装扮，去商城逛逛吧！</div>'
+    return
+  }
+  list.innerHTML = filtered.map(c => `
+    <div class="costumeCard ${c.equipped ? 'equipped' : ''}" style="border-left-color:${RARITY_COLOR[c.rarity]}" onclick="equipCostume('${c.id}')">
+      <div class="cardIcon">${SLOT_ICON[c.slot]}</div>
+      <div class="cardInfo">
+        <div class="cardName">${c.name} <span class="rarity" style="color:${RARITY_COLOR[c.rarity]}">${RARITY_LABEL[c.rarity]}</span> ${c.equipped ? '<span class="equipped">穿戴中</span>' : ''}</div>
+        <div class="cardDesc">${c.statHappiness?'快乐+'+c.statHappiness+' ':''}${c.statEnergy?'精力+'+c.statEnergy+' ':''}${c.statGameBonus?'游戏+'+c.statGameBonus+'%':''}</div>
+      </div>
+      ${c.equipped ? '<span style="font-size:16px">✅</span>' : '<button class="equipBtn">穿戴</button>'}
+    </div>
+  `).join('')
+}
+
+function equipCostume(costumeId) {
+  const c = COSTUMES.find(x => x.id === costumeId)
+  // 卸下同槽位
+  COSTUMES.forEach(x => { if (x.slot === c.slot) x.equipped = false })
+  c.equipped = true
+  renderCostumeList()
+  updatePreview()
+}
+
+function unequipSelected() {
+  if (!STATE.selectedSlot) return
+  COSTUMES.forEach(x => { if (x.slot === STATE.selectedSlot) x.equipped = false })
+  renderCostumeList()
+  updatePreview()
+}
+
+function updatePreview() {
+  const head = COSTUMES.find(c => c.equipped && c.slot === 'head')
+  const face = COSTUMES.find(c => c.equipped && c.slot === 'face')
+  const body = COSTUMES.find(c => c.equipped && c.slot === 'body')
+  const hand = COSTUMES.find(c => c.equipped && c.slot === 'hand')
+  document.getElementById('previewHead').textContent = head ? head.name.slice(0,2) : '🎩'
+  document.getElementById('previewFace').textContent = face ? face.name.slice(0,2) : '👓'
+  document.getElementById('previewBodyWear').textContent = body ? body.name.slice(0,2) : '👔'
+  document.getElementById('previewHand').textContent = hand ? hand.name.slice(0,2) : '🎒'
+  // 属性加成
+  let h=0, e=0, g=0
+  COSTUMES.forEach(c => {
+    if (c.equipped) {
+      h += c.statHappiness || 0
+      e += c.statEnergy || 0
+      g += c.statGameBonus || 0
+    }
+  })
+  document.getElementById('bonusHappy').textContent = '+' + h
+  document.getElementById('bonusEnergy').textContent = '+' + e
+  document.getElementById('bonusGame').textContent = '+' + g + '%'
+}
+
+// ===== Phaser 游戏场景 =====
+// (程序化生成所有精灵图，无需外部资源文件)
+
+class BootScene extends Phaser.Scene {
+  constructor() { super('BootScene') }
+  preload() {
+    // 进度条
+    const w = this.cameras.main.width, h = this.cameras.main.height
+    const bar = this.add.graphics(), box = this.add.graphics()
+    box.fillStyle(0x222222, 0.8); box.fillRect(w/2-120, h/2-15, 240, 30)
+    const txt = this.make.text({x:w/2,y:h/2-30,text:'企鹅岛 - 加载中...',style:{font:'18px Arial',fill:'#fff'}}).setOrigin(0.5)
+    this.load.on('progress', v => {
+      bar.clear(); bar.fillStyle(0x00ff00,1); bar.fillRect(w/2-115, h/2-10, 230*v, 20)
+    })
+    this.load.on('complete', () => { bar.destroy(); box.destroy(); txt.destroy() })
+    this.generateAllTextures()
+  }
+  generateAllTextures() {
+    // 企鹅本体
+    this.makeCanvasTexture('penguin', 64, 64, (ctx) => {
+      ctx.fillStyle='#2C3E50'
+      ctx.beginPath(); ctx.ellipse(32,40,20,26,0,0,Math.PI*2); ctx.fill() // 身体
+      ctx.fillStyle='#ECF0F1'
+      ctx.beginPath(); ctx.ellipse(32,42,14,18,0,0,Math.PI*2); ctx.fill() // 肚子
+      ctx.fillStyle='#2C3E50'
+      ctx.beginPath(); ctx.arc(32,20,16,0,Math.PI*2); ctx.fill() // 头
+      ctx.fillStyle='#fff'
+      ctx.beginPath(); ctx.arc(27,17,5,0,Math.PI*2); ctx.arc(37,17,5,0,Math.PI*2); ctx.fill()
+      ctx.fillStyle='#000'
+      ctx.beginPath(); ctx.arc(28,17,2.5,0,Math.PI*2); ctx.arc(38,17,2.5,0,Math.PI*2); ctx.fill()
+      ctx.fillStyle='#E74C3C'
+      ctx.beginPath(); ctx.arc(32,24,4,0,Math.PI); ctx.fill() // 嘴巴
+      ctx.fillStyle='#E74C3C'
+      ctx.beginPath(); ctx.ellipse(25,62,6,4,-0.2,0,Math.PI*2); ctx.ellipse(39,62,6,4,0.2,0,Math.PI*2); ctx.fill() // 脚
+    })
+    // 滑雪企鹅
+    this.makeCanvasTexture('penguin-ski', 64, 64, (ctx) => {
+      ctx.fillStyle='#2C3E50'
+      ctx.beginPath(); ctx.ellipse(32,40,20,26,0,0,Math.PI*2); ctx.fill()
+      ctx.fillStyle='#ECF0F1'
+      ctx.beginPath(); ctx.ellipse(32,42,14,18,0,0,Math.PI*2); ctx.fill()
+      ctx.fillStyle='#2C3E50'
+      ctx.beginPath(); ctx.arc(32,20,16,0,Math.PI*2); ctx.fill()
+      ctx.fillStyle='#fff'
+      ctx.beginPath(); ctx.arc(27,17,5,0,Math.PI*2); ctx.arc(37,17,5,0,Math.PI*2); ctx.fill()
+      ctx.fillStyle='#000'
+      ctx.beginPath(); ctx.arc(28,17,2.5,0,Math.PI*2); ctx.arc(38,17,2.5,0,Math.PI*2); ctx.fill()
+      ctx.fillStyle='#E74C3C'
+      ctx.beginPath(); ctx.arc(32,24,4,0,Math.PI); ctx.fill()
+      // 滑雪板
+      ctx.fillStyle='#3498DB'; ctx.fillRect(14,60,36,6)
+      // 雪杖
+      ctx.strokeStyle='#7F8C8D'; ctx.lineWidth=2
+      ctx.beginPath(); ctx.moveTo(10,35); ctx.lineTo(5,58); ctx.stroke()
+      ctx.beginPath(); ctx.moveTo(54,35); ctx.lineTo(59,58); ctx.stroke()
+    })
+    // 雪堆障碍
+    this.makeCanvasTexture('obs-snow', 48, 48, (ctx) => {
+      ctx.fillStyle='#ECF0F1'
+      ctx.beginPath(); ctx.moveTo(4,44); ctx.quadraticCurveTo(12,10,24,20); ctx.quadraticCurveTo(36,8,44,30); ctx.lineTo(44,48); ctx.lineTo(4,48); ctx.closePath(); ctx.fill()
+      ctx.fillStyle='#D5D8DC'
+      ctx.beginPath(); ctx.ellipse(24,46,20,4,0,0,Math.PI*2); ctx.fill()
+    })
+    // 冰块障碍
+    this.makeCanvasTexture('obs-ice', 40, 40, (ctx) => {
+      ctx.fillStyle='#AED6F1'; ctx.fillRect(4,4,32,32)
+      ctx.fillStyle='#D6EAF8'; ctx.fillRect(8,8,24,24)
+      ctx.fillStyle='#EBF5FB'
+      ctx.beginPath(); ctx.moveTo(8,8); ctx.lineTo(20,8); ctx.lineTo(8,20); ctx.closePath(); ctx.fill()
+      ctx.strokeStyle='#85C1E9'; ctx.lineWidth=2; ctx.strokeRect(4,4,32,32)
+    })
+    // 鱼币
+    this.makeCanvasTexture('coin', 24, 24, (ctx) => {
+      ctx.fillStyle='#F39C12'
+      ctx.beginPath(); ctx.ellipse(12,12,10,7,0,0,Math.PI*2); ctx.fill()
+      ctx.fillStyle='#fff'
+      ctx.beginPath(); ctx.arc(10,10,2,0,Math.PI*2); ctx.fill()
+      ctx.strokeStyle='#F1C40F'; ctx.lineWidth=1
+      ctx.beginPath(); ctx.arc(12,12,8,-0.5,0.8); ctx.stroke()
+    })
+    // 雪道背景
+    this.makeCanvasTexture('ski-bg', 800, 600, (ctx) => {
+      const g = ctx.createLinearGradient(0,0,0,360)
+      g.addColorStop(0,'#87CEEB'); g.addColorStop(1,'#E0F7FA')
+      ctx.fillStyle=g; ctx.fillRect(0,0,800,360)
+      ctx.fillStyle='#ECF0F1'
+      ctx.beginPath(); ctx.moveTo(0,360); ctx.lineTo(100,210); ctx.lineTo(250,300); ctx.lineTo(400,180); ctx.lineTo(550,270); ctx.lineTo(700,210); ctx.lineTo(800,240); ctx.lineTo(800,360); ctx.closePath(); ctx.fill()
+      ctx.fillStyle='#FDFEFE'
+      ctx.fillRect(0,360,800,240)
+      for(let i=0;i<20;i++){ctx.strokeStyle='rgba(200,220,255,0.5)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,380+i*12);ctx.lineTo(800,380+i*12+Math.sin(i)*10);ctx.stroke()}
+      // 松树
+      ctx.fillStyle='#27AE60'
+      ;[50,150,250,350,450,550,650,750].forEach(bx=>{
+        ctx.fillRect(bx-3,340,6,15)
+        for(let j=0;j<3;j++){ctx.beginPath();ctx.moveTo(bx,328-j*12);ctx.lineTo(bx-12+j*2,340-j*12+8);ctx.lineTo(bx+12-j*2,340-j*12+8);ctx.closePath();ctx.fill()}
+      })
+    })
+    // 岛背景
+    this.makeCanvasTexture('island-bg', 800, 600, (ctx) => {
+      const g = ctx.createLinearGradient(0,0,0,600)
+      g.addColorStop(0,'#87CEEB'); g.addColorStop(0.6,'#E0F7FA'); g.addColorStop(1,'#B2DFDB')
+      ctx.fillStyle=g; ctx.fillRect(0,0,800,600)
+      // 云
+      ctx.fillStyle='rgba(255,255,255,0.8)'
+      ;[[100,60,40],[300,40,30],[600,80,35]].forEach(([x,y,s]=>{
+        ctx.beginPath(); ctx.arc(x,y,s*0.5,0,Math.PI*2); ctx.arc(x+s*0.4,y,s*0.6,0,Math.PI*2); ctx.arc(x-s*0.3,y+s*0.1,s*0.4,0,Math.PI*2); ctx.fill()
+      }))
+      // 岛地面
+      ctx.fillStyle='#7DCEA0'
+      ctx.beginPath(); ctx.ellipse(400,600,350,120,0,Math.PI,0); ctx.fill()
+      // 草
+      ctx.fillStyle='#58D68D'
+      for(let i=0;i<40;i++){ctx.fillRect(400+(Math.random()-0.5)*600, 520+Math.random()*80, 3, 8)}
+      // 海
+      ctx.fillStyle='#5DADE2'; ctx.fillRect(0,570,800,30)
+    })
+  }
+  makeCanvasTexture(key, w, h, drawFn) {
+    const canvas = this.textures.createCanvas(key, w, h)
+    const ctx = canvas.context
+    drawFn(ctx)
+    canvas.refresh()
+  }
+  create() { this.scene.start('HomeIslandScene') }
+}
+
+// ===== 主岛场景 =====
+class HomeIslandScene extends Phaser.Scene {
+  constructor() { super('HomeIslandScene') }
+  create() {
+    const w = this.cameras.main.width, h = this.cameras.main.height
+    this.add.image(w/2, h/2, 'island-bg')
+    // 岛地面
+    const g = this.add.graphics()
+    g.fillStyle(0x7DCEA0); g.fillEllipse(w/2, h, 350, 140)
+    // 企鹅
+    this.penguin = this.add.sprite(w/2, h-120, 'penguin')
+    this.penguin.setScale(1.5)
+    this.penguin.setInteractive()
+    this.penguin.on('pointerdown', () => this.penguinHappy())
+    // 名字
+    this.nameTag = this.add.text(w/2, h-175, STATE.penguin.name + ' 🐧', {
+      font:'14px Arial',fill:'#2C3E50',backgroundColor:'rgba(255,255,255,0.8)',padding:{x:6,y:2}
+    }).setOrigin(0.5).setInteractive()
+    this.nameTag.on('pointerdown', () => {
+      const name = prompt('给你的企鹅起个名字：', STATE.penguin.name)
+      if (name && name.trim()) { STATE.penguin.name = name.trim(); this.nameTag.setText(name.trim() + ' 🐧'); updateUI() }
+    })
+    // idle 浮动
+    this.tweens.add({targets:this.penguin, y: h-125, duration:1500, yoyo:true, repeat:-1, ease:'Sine.easeInOut'})
+    // 按钮
+    this.makeBtn(w-110, h-90, '🎿 滑雪', () => this.scene.start('SkiGameScene'))
+    this.makeBtn(w-110, h-45, '👋 互动', () => this.penguinHappy())
+    // 标题
+    this.add.text(w/2, 30, '🏝️ 欢迎来到企鹅岛！', {
+      font:'bold 22px Arial',fill:'#2C3E50',backgroundColor:'rgba(255,255,255,0.85)',padding:{x:12,y:8}
+    }).setOrigin(0.5)
+    this.add.text(w/2, 65, '点击企鹅互动 | 点击右下角按钮进入小游戏', {
+      font:'13px Arial',fill:'#555',backgroundColor:'rgba(255,255,255,0.7)',padding:{x:8,y:4}
+    }).setOrigin(0.5)
+  }
+  makeBtn(x, y, text, cb) {
+    const bg = this.add.graphics()
+    bg.fillStyle(0x3498DB, 0.9); bg.fillRoundedRect(x-55, y-15, 110, 30, 8)
+    const txt = this.add.text(x, y, text, {font:'13px Arial',fill:'#fff'}).setOrigin(0.5)
+    const zone = this.add.zone(x-55, y-15, 110, 30).setInteractive()
+    zone.on('pointerdown', cb)
+    zone.on('pointerover', () => { bg.clear(); bg.fillStyle(0x2980B9,1); bg.fillRoundedRect(x-55, y-15, 110, 30, 8) })
+    zone.on('pointerout', () => { bg.clear(); bg.fillStyle(0x3498DB, 0.9); bg.fillRoundedRect(x-55, y-15, 110, 30, 8) })
+  }
+  penguinHappy() {
+    this.tweens.add({targets:this.penguin, angle:-10, duration:100, yoyo:true, repeat:3, onComplete:()=>{this.penguin.angle=0}})
+    const emojis = ['❤️','😊','🐟','🎉','✨']
+    const t = this.add.text(this.penguin.x, this.penguin.y-40, emojis[Math.floor(Math.random()*emojis.length)], {font:'20px Arial'}).setOrigin(0.5)
+    this.tweens.add({targets:t, y:t.y-60, alpha:0, duration:1200, onComplete:()=>t.destroy()})
+    // 增加快乐值
+    STATE.penguin.happiness = Math.min(100, STATE.penguin.happiness + 5)
+    updateUI()
+  }
+}
+
+// ===== 滑雪游戏场景 =====
+class SkiGameScene extends Phaser.Scene {
+  constructor() { super('SkiGameScene'); this.C={duration:60, penguinSpeed:320, jumpH:80, jumpDur:400, obsRate:1200, coinRate:800, baseSpd:200, maxSpd:400, colW:28, colH:40} }
+  create() {
+    const w=this.cameras.main.width, h=this.cameras.main.height
+    this.bg = this.add.image(w/2,h/2,'ski-bg')
+    this.bg2 = this.add.image(w/2, h/2-h, 'ski-bg')
+    this.penguin = this.physics.add.sprite(w/2, h-150, 'penguin-ski')
+    this.penguin.setScale(1.2)
+    this.penguin.body.setSize(this.C.colW, this.C.colH)
+    this.penguin.body.setOffset(18, 12)
+    this.obstacles = this.physics.add.group()
+    this.coins = this.physics.add.group()
+    this.score=0; this.combo=0; this.maxCombo=0; this.comboTimer=0; this.gameTimer=this.C.duration; this.currentSpeed=this.C.baseSpd; this.isJumping=false
+    // UI
+    this.scoreText = this.add.text(16,16,'🐟 0',{font:'bold 20px Arial',fill:'#2C3E50',backgroundColor:'rgba(255,255,255,0.8)',padding:{x:8,y:4}})
+    this.timerText = this.add.text(w-16,16,`⏱ ${this.gameTimer}s`,{font:'bold 18px Arial',fill:'#E74C3C',backgroundColor:'rgba(255,255,255,0.8)',padding:{x:8,y:4}}).setOrigin(1,0)
+    this.comboText = this.add.text(w/2,16,'',{font:'bold 16px Arial',fill:'#E67E22',backgroundColor:'rgba(255,255,255,0.7)',padding:{x:6,y:2}}).setOrigin(0.5).setVisible(false)
+    this.cursors = this.input.keyboard.createCursorKeys()
+    this.physics.add.overlap(this.penguin, this.obstacles, this.hitObstacle, null, this)
+    this.physics.add.overlap(this.penguin, this.coins, this.collectCoin, null, this)
+    this.time.addEvent({delay:1000, callback:this.tickTimer, callbackScope:this, loop:true})
+    this.time.addEvent({delay:this.C.obsRate, callback:this.spawnObs, callbackScope:this, loop:true})
+    this.time.addEvent({delay:this.C.coinRate, callback:this.spawnCoin, callbackScope:this, loop:true})
+    // 返回按钮
+    this.makeBtn(43, 74, '← 返回', () => { this.scene.start('HomeIslandScene'); STATE.scene='home'; document.getElementById('fabGroup').style.display='flex' })
+    // 教程
+    this.tutorial = this.add.text(w/2, 100, '← → 移动 | ↑ 跳跃 | 收集鱼币！', {font:'bold 18px Arial',fill:'#2C3E50',backgroundColor:'rgba(255,255,255,0.95)',padding:{x:16,y:10}}).setOrigin(0.5)
+    this.time.delayedCall(4000, ()=>{ if(this.tutorial) this.tutorial.destroy() })
+  }
+  makeBtn(x,y,text,cb) {
+    const bg=this.add.graphics(); bg.fillStyle(0xE74C3C,0.9); bg.fillRoundedRect(x-35,y-14,70,28,6)
+    this.add.text(x,y,text,{font:'13px Arial',fill:'#fff'}).setOrigin(0.5)
+    this.add.zone(x-35,y-14,70,28).setInteractive().on('pointerdown',cb)
+  }
+  update(time,delta) {
+    if(this.gameTimer<=0) return
+    const dt=delta/1000
+    // 背景滚动
+    this.bg.y += this.currentSpeed*dt; this.bg2.y += this.currentSpeed*dt
+    const h=this.cameras.main.height
+    if(this.bg.y > h+h/2) this.bg.y = this.bg2.y-h
+    if(this.bg2.y > h+h/2) this.bg2.y = this.bg.y-h
+    // 企鹅移动
+    if(this.cursors.left.isDown) this.penguin.x -= this.C.penguinSpeed*dt
+    if(this.cursors.right.isDown) this.penguin.x += this.C.penguinSpeed*dt
+    if(Phaser.Input.Keyboard.JustDown(this.cursors.up) && !this.isJumping) this.jump()
+    this.penguin.x = Phaser.Math.Clamp(this.penguin.x, 40, this.cameras.main.width-40)
+    // 速度递增
+    const elapsed = this.C.duration - this.gameTimer
+    this.currentSpeed = Math.min(this.C.maxSpd, this.C.baseSpd + elapsed/60*200)
+    // 连击
+    this.comboTimer += dt
+    if(this.comboTimer>=1) { this.combo++; this.maxCombo=Math.max(this.maxCombo,this.combo); this.comboTimer=0; this.updateCombo() }
+    // 清理
+    this.obstacles.getChildren().forEach(o=>{if(o.y>h+50)o.destroy()})
+    this.coins.getChildren().forEach(c=>{if(c.y>h+50)c.destroy()})
+  }
+  jump() {
+    this.isJumping=true
+    this.tweens.add({targets:this.penguin, y:this.penguin.y-this.C.jumpH, duration:this.C.jumpDur/2, ease:'Power2', onComplete:()=>{
+      this.tweens.add({targets:this.penguin, y:this.cameras.main.height-150, duration:this.C.jumpDur/2, ease:'Bounce.easeOut', onComplete:()=>{this.isJumping=false}})
+    }})
+  }
+  spawnObs() {
+    if(this.gameTimer<=0) return
+    const w=this.cameras.main.width, x=Phaser.Math.Between(60,w-60)
+    const isIce=Math.random()<0.3
+    const key=isIce?'obs-ice':'obs-snow'
+    const o=this.obstacles.create(x,-40,key)
+    o.setVelocityY(this.currentSpeed); o.body.setAllowGravity(false); o.isIce=isIce
+  }
+  spawnCoin() {
+    if(this.gameTimer<=0) return
+    const w=this.cameras.main.width, x=Phaser.Math.Between(40,w-40)
+    const c=this.coins.create(x,-20,'coin')
+    c.setVelocityY(this.currentSpeed*0.8); c.body.setAllowGravity(false)
+  }
+  hitObstacle(_,obs) {
+    if(this.isJumping && obs.isIce) { obs.destroy(); return }
+    this.combo=0; this.comboTimer=0; this.comboText.setVisible(false); this.score=Math.max(0,this.score-5)
+    this.cameras.main.shake(200,0.01); this.penguin.setTint(0xFF0000)
+    this.time.delayedCall(300,()=>this.penguin.clearTint())
+    this.floatText(obs.x,obs.y,'-5 🐟','#E74C3C'); obs.destroy()
+    this.scoreText.setText('🐟 '+this.score)
+  }
+  collectCoin(_,coin) {
+    this.score+=10; this.floatText(coin.x,coin.y,'+10','#2ECC71'); coin.destroy()
+    this.scoreText.setText('🐟 '+this.score)
+  }
+  floatText(x,y,text,color) {
+    const t=this.add.text(x,y,text,{font:'bold 16px Arial',fill:color}).setOrigin(0.5)
+    this.tweens.add({targets:t,y:y-40,alpha:0,duration:800,onComplete:()=>t.destroy()})
+  }
+  updateCombo() {
+    if(this.combo>=2) {
+      const m=Math.min(2.5, 1+this.combo*0.2)
+      this.comboText.setText(`🔥 连击 x${m.toFixed(1)}`)
+      this.comboText.setVisible(true)
+      this.tweens.add({targets:this.comboText,scaleX:1.3,scaleY:1.3,duration:200,yoyo:true})
+    }
+  }
+  tickTimer() {
+    this.gameTimer--
+    this.timerText.setText(`⏱ ${Math.max(0,this.gameTimer)}s`)
+    if(this.gameTimer<=10) { this.timerText.setFill('#FF0000'); this.tweens.add({targets:this.timerText,alpha:0.5,duration:300,yoyo:true,repeat:1}) }
+    if(this.gameTimer<=0) this.endGame()
+  }
+  endGame() {
+    this.time.removeAllEvents()
+    this.obstacles.clear(true,true); this.coins.clear(true,true)
+    const mult = Math.min(2.5, 1+this.maxCombo*0.2)
+    const final = Math.floor(this.score * mult)
+    const reward = Math.floor(final / 2)
+    STATE.penguin.coins += reward
+    updateUI()
+    // 结算面板
+    const w=this.cameras.main.width, h=this.cameras.main.height
+    const overlay = this.add.graphics().fillStyle(0x000000,0.75).fillRect(0,0,w,h)
+    const panel = this.add.graphics().fillStyle(0xFFFFFF,1).fillRoundedRect(w/2-180,h/2-160,360,330,16)
+    this.add.text(w/2,h/2-130,'🎿 滑雪结束！',{font:'bold 24px Arial',fill:'#2C3E50'}).setOrigin(0.5)
+    this.add.text(w/2,h/2-85,`基础分数：${this.score}`,{font:'16px Arial',fill:'#555'}).setOrigin(0.5)
+    this.add.text(w/2,h/2-60,`最高连击：x${mult.toFixed(1)} (${this.maxCombo}连)`,{font:'16px Arial',fill:'#E67E22'}).setOrigin(0.5)
+    this.add.text(w/2,h/2-20,`🏆 最终分数：${final}`,{font:'bold 22px Arial',fill:'#2C3E50'}).setOrigin(0.5)
+    let rating='', rc='#555'
+    if(final>=150){rating='⭐⭐⭐ S级！滑雪大师！';rc='#E74C3C'}
+    else if(final>=80){rating='⭐⭐ A级！很不错！';rc='#F39C12'}
+    else if(final>=40){rating='⭐ B级！继续加油！';rc='#3498DB'}
+    else {rating='再练练吧~';rc='#95A5A6'}
+    this.add.text(w/2,h/2+15,rating,{font:'bold 18px Arial',fill:rc}).setOrigin(0.5)
+    this.add.text(w/2,h/2+50,`获得奖励：🐟${reward}`,{font:'bold 16px Arial',fill:'#27AE60'}).setOrigin(0.5)
+    // 按钮
+    const b1=this.add.graphics(); b1.fillStyle(0x3498DB,1); b1.fillRoundedRect(w/2-120,h/2+90,100,34,8)
+    this.add.text(w/2-70,h/2+107,'🔄 再玩一次',{font:'13px Arial',fill:'#fff'}).setOrigin(0.5)
+    this.add.zone(w/2-120,h/2+90,100,34).setInteractive().on('pointerdown',()=>this.scene.restart())
+    const b2=this.add.graphics(); b2.fillStyle(0x7F8C8D,1); b2.fillRoundedRect(w/2+20,h/2+90,100,34,8)
+    this.add.text(w/2+70,h/2+107,'🏠 返回主岛',{font:'13px Arial',fill:'#fff'}).setOrigin(0.5)
+    this.add.zone(w/2+20,h/2+90,100,34).setInteractive().on('pointerdown',()=>{this.scene.start('HomeIslandScene');STATE.scene='home';document.getElementById('fabGroup').style.display='flex'})
+  }
+}
+
+// ===== 启动游戏 =====
+const config = {
+  type: Phaser.AUTO,
+  width: 800, height: 600,
+  parent: 'gameArea',
+  backgroundColor: '#87CEEB',
+  scene: [BootScene, HomeIslandScene, SkiGameScene],
+  physics: { default: 'arcade', arcade: { debug: false } },
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+}
+const game = new Phaser.Game(config)
+window._skiScene = game.scene
+
+// 初始化
+updateUI()
+</script>
+</body>
+</html>
