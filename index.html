@@ -22,7 +22,7 @@ body{background:linear-gradient(135deg,#1a1a2e,#16213e);font-family:'Microsoft Y
 
 /* 主内容区 */
 .mainContent{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column}
-.gameArea{flex:1;position:relative;min-height:0}
+.gameArea{flex:1;position:relative;min-height:600px;display:flex;align-items:flex-start;justify-content:center}
 .gameCanvas{display:block;margin:0 auto;background:#87CEEB;cursor:default}
 
 /* 悬浮按钮组 */
@@ -760,6 +760,10 @@ class SkiGameScene extends Phaser.Scene {
 }
 
 // ===== 启动游戏 =====
+// 确保容器有高度
+const gameArea = document.getElementById('gameArea')
+gameArea.style.minHeight = '600px'
+
 const config = {
   type: Phaser.AUTO,
   width: 800, height: 600,
@@ -768,6 +772,13 @@ const config = {
   scene: [BootScene, HomeIslandScene, SkiGameScene],
   physics: { default: 'arcade', arcade: { debug: false } },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  callbacks: {
+    postBoot: () => {
+      // 确保 canvas 渲染后容器高度自适应
+      const canvas = document.querySelector('#gameArea canvas')
+      if (canvas) canvas.style.display = 'block'
+    }
+  }
 }
 const game = new Phaser.Game(config)
 window._skiScene = game.scene
